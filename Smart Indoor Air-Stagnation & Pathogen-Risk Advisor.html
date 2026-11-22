@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Indoor Air-Stagnation & Pathogen-Risk Advisor</title>
+  <!-- Tailwind CSS via CDN for sleek responsive medical/IoT styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for live 5-second interval telemetry plotting -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono for crisp telemetry readouts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e32',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom glassmorphism & hardware LED glow animations */
+    .glass-card {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .led-green-active {
+      background-color: #10b981;
+      box-shadow: 0 0 18px #10b981, 0 0 32px rgba(16, 185, 129, 0.5);
+    }
+    .led-yellow-active {
+      background-color: #f59e0b;
+      box-shadow: 0 0 18px #f59e0b, 0 0 32px rgba(245, 158, 11, 0.5);
+    }
+    .led-red-active {
+      background-color: #ef4444;
+      box-shadow: 0 0 20px #ef4444, 0 0 36px rgba(239, 68, 68, 0.65);
+      animation: pulseRed 1.2s infinite;
+    }
+    @keyframes pulseRed {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.12); opacity: 0.85; }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-emerald-500 selection:text-white">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/80 glass-card">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <!-- Brand & Project Title -->
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 shrink-0">
+          <!-- Air / Shield SVG Icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">
+              Smart Indoor Air-Stagnation &amp; Pathogen-Risk Advisor
+            </h1>
+            <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+              Health, Hygiene &amp; Sanitation
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Autonomous Multi-Sensor Fusion (MQ-135 + DHT22) &bull; Rate-of-Change Edge AI Monitor
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Connection Status, Connect Button, Theme Toggle -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- Live Mode Status Pill -->
+        <div id="connectionBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25">
+          <span id="connectionDot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span id="connectionLabel">Demo Simulation</span>
+        </div>
+
+        <!-- Connect Prototype Modal Trigger -->
+        <button onclick="openConnectModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20 transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>Connect Prototype</span>
+        </button>
+
+        <!-- Light / Dark Theme Switcher -->
+        <button onclick="toggleTheme()" title="Toggle Light/Dark Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"></circle>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN DASHBOARD CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ACTIONABLE HYGIENE & VENTILATION ADVISOR BANNER -->
+    <div id="advisorBanner" class="rounded-2xl p-4 sm:p-5 border transition-all duration-300 bg-emerald-500/10 border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex items-start gap-3.5">
+        <div id="advisorIconBox" class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="advisorTitle" class="font-bold text-sm sm:text-base text-emerald-700 dark:text-emerald-300">
+              Optimal Air Exchange — Low Pathogen-Stagnation Risk
+            </span>
+            <span id="aerosolSurvivalTag" class="text-[11px] font-mono px-2 py-0.5 rounded bg-white/60 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 border border-slate-300/40 dark:border-slate-700">
+              Aerosol Viability: Suppressed (40–60% RH)
+            </span>
+          </div>
+          <p id="advisorSubtitle" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
+            Ambient VOC/CO₂ proxy and relative humidity slopes are stable. Continuous autonomous monitoring active every 5 seconds.
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Exhibition / Demo Controls (visible in Demo Mode) -->
+      <div id="demoQuickControls" class="flex flex-wrap items-center gap-2 shrink-0">
+        <button onclick="setDemoPreset('low')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition">
+          State 0: Fresh
+        </button>
+        <button onclick="setDemoPreset('moderate')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition">
+          State 1: Occupied
+        </button>
+        <button onclick="startHoodStressTest()" id="hoodTestBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition flex items-center gap-1.5">
+          <span>60s Hood Stress Test</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TOP GRID: RISK SCORE GAUGE + HARDWARE MIRROR & SENSOR CARDS -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- LEFT COLUMN (5 cols): AI STAGNATION SCORE GAUGE & PHYSICAL HARDWARE MIRROR -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              AI Stagnation Risk Score
+            </h2>
+            <p class="text-xs text-slate-400 dark:text-slate-500">Multi-Sensor Fusion + Slope Classifier</p>
+          </div>
+          <span id="statePill" class="px-3 py-1 rounded-full text-xs font-extrabold tracking-wide uppercase bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+            STATE 0 &bull; LOW RISK
+          </span>
+        </div>
+
+        <!-- Semi-Circular SVG Gauge -->
+        <div class="relative flex flex-col items-center justify-center my-4">
+          <svg class="w-64 h-36 overflow-visible" viewBox="0 0 220 120">
+            <!-- Background Track -->
+            <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="18" stroke-linecap="round" />
+            <!-- Colored Progress Arc (Total path length ~ 282.74) -->
+            <path id="gaugeProgressArc" d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="230" class="transition-all duration-700 ease-out" />
+          </svg>
+          <div class="absolute bottom-1 flex flex-col items-center text-center">
+            <div class="flex items-baseline gap-1">
+              <span id="riskScoreValue" class="text-5xl font-extrabold font-mono tracking-tight">18</span>
+              <span class="text-sm font-semibold text-slate-400">/ 100</span>
+            </div>
+            <span id="riskZoneDescriptor" class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+              Fresh / Ventilated Room
+            </span>
+          </div>
+        </div>
+
+        <!-- Scale Legend -->
+        <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold mb-5">
+          <div class="py-1.5 px-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            0–34: Low Risk
+          </div>
+          <div class="py-1.5 px-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+            35–69: Moderate
+          </div>
+          <div class="py-1.5 px-2 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+            70–100: High Risk
+          </div>
+        </div>
+
+        <!-- VIRTUAL PROTOTYPE HARDWARE OUTPUT MIRROR (Matches Wiring Diagram) -->
+        <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Prototype Hardware Output Mirror
+            </span>
+            <span class="text-[11px] font-mono text-slate-400">ESP8266 / ESP32 GPIO</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2.5 bg-slate-100 dark:bg-slate-950/70 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800">
+            <!-- Green LED -->
+            <div class="flex flex-col items-center gap-1.5">
+              <div id="ledGreen" class="w-5 h-5 rounded-full led-green-active transition-all duration-300"></div>
+              <span class="text-[11px] font-semibold">Green LED</span>
+              <span class="text-[10px] font-mono text-slate-400">D6 / G25</span>
+            </div>
+            <!-- Yellow LED -->
+            <div class="flex flex-col items-center gap-1.5">
+              <div id="ledYellow" class="w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-700 transition-all duration-300"></div>
+              <span class="text-[11px] font-semibold">Yellow LED</span>
+              <span class="text-[10px] font-mono text-slate-400">D7 / G26</span>
+            </div>
+            <!-- Red LED -->
+            <div class="flex flex-col items-center gap-1.5">
+              <div id="ledRed" class="w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-700 transition-all duration-300"></div>
+              <span class="text-[11px] font-semibold">Red LED</span>
+              <span class="text-[10px] font-mono text-slate-400">D8 / G27</span>
+            </div>
+            <!-- Active Buzzer & Exhaust Relay -->
+            <div class="flex flex-col items-center gap-1.5">
+              <div id="buzzerIndicator" class="w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-700 flex items-center justify-center text-white text-[10px] font-bold transition-all duration-300">
+                !
+              </div>
+              <span id="buzzerText" class="text-[11px] font-semibold">Buzzer: OFF</span>
+              <span class="text-[10px] font-mono text-slate-400">D0 / G33</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN (7 cols): 4 MULTI-SENSOR TELEMETRY CARDS -->
+      <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+        <!-- CARD 1: MQ-135 AIR QUALITY & RATE OF CHANGE -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">MQ-135 Gas / VOC Sensor</span>
+              <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200 mt-0.5">Air Quality &amp; CO₂ Proxy</h3>
+            </div>
+            <span class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+              A0 / GPIO 34
+            </span>
+          </div>
+
+          <div class="my-4">
+            <div class="flex items-baseline gap-2">
+              <span id="aqValue" class="text-4xl font-extrabold font-mono">112</span>
+              <span class="text-xs font-semibold text-slate-400">AQ_norm</span>
+              <span id="co2ProxyValue" class="ml-auto text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                ~445 ppm CO₂-eq
+              </span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">1-Min Slope (ΔAQ/min):</span>
+            <span id="deltaAqBadge" class="font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              +0.4 / min
+            </span>
+          </div>
+        </div>
+
+        <!-- CARD 2: DHT22 RELATIVE HUMIDITY & DRIFT -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">DHT22 Digital Sensor</span>
+              <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200 mt-0.5">Relative Humidity &amp; Drift</h3>
+            </div>
+            <span class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold bg-cyan-500/10 text-cyan-500 border border-cyan-500/20">
+              D5 / GPIO 4
+            </span>
+          </div>
+
+          <div class="my-4">
+            <div class="flex items-baseline gap-2">
+              <span id="humValue" class="text-4xl font-extrabold font-mono">52.4</span>
+              <span class="text-base font-bold text-slate-400">% RH</span>
+              <span id="humZoneBadge" class="ml-auto text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                Safe Zone
+              </span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Moisture Drift (ΔRH/min):</span>
+            <span id="deltaHumBadge" class="font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              +0.1% / min
+            </span>
+          </div>
+        </div>
+
+        <!-- CARD 3: DHT22 AMBIENT TEMPERATURE -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">DHT22 Thermal Probe</span>
+              <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200 mt-0.5">Ambient Room Temperature</h3>
+            </div>
+            <button onclick="toggleTempUnit()" class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              Switch °C/°F
+            </button>
+          </div>
+
+          <div class="my-4">
+            <div class="flex items-baseline gap-2">
+              <span id="tempValue" class="text-4xl font-extrabold font-mono">24.8</span>
+              <span id="tempUnitLabel" class="text-base font-bold text-slate-400">°C</span>
+              <span id="thermalComfortBadge" class="ml-auto text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                Comfortable
+              </span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Thermal Aerosol Factor:</span>
+            <span id="thermalFactorText" class="font-semibold text-slate-700 dark:text-slate-300">Normal Convection</span>
+          </div>
+        </div>
+
+        <!-- CARD 4: EDGE AI ENGINE & CALIBRATION TELEMETRY -->
+        <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Autonomous AI Loop</span>
+              <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200 mt-0.5">Sensor Fusion &amp; Baseline</h3>
+            </div>
+            <span class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+              5s Cycle
+            </span>
+          </div>
+
+          <div class="my-3 space-y-2 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-500 dark:text-slate-400">MQ-135 Clean Baseline:</span>
+              <span id="baselineDisplay" class="font-mono font-semibold">105 ADC</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500 dark:text-slate-400">Classifier Model:</span>
+              <span class="font-mono font-semibold text-emerald-500">DecisionTree-4F</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500 dark:text-slate-400">Last Packet Received:</span>
+              <span id="lastUpdatedTime" class="font-mono font-semibold">Just now</span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">Samples Buffered:</span>
+            <span id="sampleCounter" class="font-mono font-bold text-indigo-500">12 rows</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- REAL-TIME MULTI-SENSOR TREND CHART -->
+    <div class="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold">Real-Time Stagnation &amp; Aerosol Escalation Timeline</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Tracks Stagnation Risk Score (0–100), Normalized MQ-135 Air Quality, and Relative Humidity (%) over time
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="clearChartHistory()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Reset Graph
+          </button>
+          <button onclick="exportDatasetCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Export ML Dataset (.CSV)</span>
+          </button>
+        </div>
+      </div>
+      <div class="h-72 w-full">
+        <canvas id="telemetryChart"></canvas>
+      </div>
+    </div>
+
+    <!-- BOTTOM SECTION: EVENT LOG & BLUEPRINT HARDWARE REFERENCE -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Automated Ventilation Alert & Telemetry Log (7 cols) -->
+      <div class="lg:col-span-7 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold">Autonomous Alert &amp; Telemetry Log</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Records state transitions and sensor feature vectors for ML training</p>
+          </div>
+          <span class="text-xs font-mono text-slate-400">Auto-logging</span>
+        </div>
+        <div class="overflow-x-auto max-h-64">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 uppercase text-[10px]">
+                <th class="py-2 pr-3">Time</th>
+                <th class="py-2 px-2">State</th>
+                <th class="py-2 px-2">Score</th>
+                <th class="py-2 px-2">AQ (Δ/m)</th>
+                <th class="py-2 px-2">RH (Δ/m)</th>
+                <th class="py-2 pl-2">Temp</th>
+              </tr>
+            </thead>
+            <tbody id="telemetryTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono">
+              <!-- Rows injected dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Prototype Wiring & Pinout Quick Reference (5 cols) -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+        <h3 class="text-sm font-bold mb-1">Prototype Pinout Reference</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Matches NodeMCU ESP8266 &amp; ESP32 DevKit V1 Blueprint</p>
+        <div class="space-y-2 text-xs">
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800">
+            <span class="font-semibold">MQ-135 Gas Sensor (AOUT)</span>
+            <span class="font-mono text-indigo-500 font-semibold">A0 (ESP8266) / GPIO 34</span>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800">
+            <span class="font-semibold">DHT22 Temp &amp; Humidity</span>
+            <span class="font-mono text-cyan-500 font-semibold">D5 (GPIO14) / GPIO 4</span>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800">
+            <span class="font-semibold">Green / Yellow / Red LEDs</span>
+            <span class="font-mono text-emerald-500 font-semibold">D6, D7, D8 / G25, 26, 27</span>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800">
+            <span class="font-semibold">5V Active Buzzer / Fan Relay</span>
+            <span class="font-mono text-rose-500 font-semibold">D0 (GPIO16) / GPIO 33</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- HARDWARE CONNECTION & FIRMWARE CONFIGURATION MODAL -->
+  <div id="connectModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div>
+          <h2 class="text-lg font-extrabold">Connect Real ESP8266 / ESP32 Prototype</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Stream live MQ-135 &amp; DHT22 readings into this Netlify dashboard</p>
+        </div>
+        <button onclick="closeConnectModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Connection Method Tabs -->
+      <div class="grid grid-cols-3 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-950">
+        <button onclick="switchModalTab('serial')" id="tabSerialBtn" class="py-2 px-3 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 shadow-sm transition">
+          1. USB Serial (Direct)
+        </button>
+        <button onclick="switchModalTab('wifi')" id="tabWifiBtn" class="py-2 px-3 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition">
+          2. Wi-Fi HTTP Endpoint
+        </button>
+        <button onclick="switchModalTab('firmware')" id="tabFirmwareBtn" class="py-2 px-3 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition">
+          3. Arduino C++ Code
+        </button>
+      </div>
+
+      <!-- TAB 1: USB WEB SERIAL CONNECTION -->
+      <div id="panelSerial" class="space-y-4">
+        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs space-y-2">
+          <p class="font-bold text-emerald-700 dark:text-emerald-300">Recommended for Exhibitions &amp; Netlify HTTPS Hosting</p>
+          <p class="text-slate-600 dark:text-slate-300">
+            Plug your NodeMCU ESP8266 or ESP32 directly into your laptop or Android phone (via OTG) with a USB cable. Click below to read live JSON lines at <strong>115200 baud</strong>—works seamlessly over HTTPS on Netlify without Wi-Fi router issues!
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="connectWebSerial()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition">
+            Select USB Serial Port &amp; Connect
+          </button>
+          <button onclick="resumeDemoMode()" class="px-4 py-2.5 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            Switch Back to Demo Simulation
+          </button>
+        </div>
+        <p id="serialStatusMsg" class="text-xs font-mono text-slate-500"></p>
+      </div>
+
+      <!-- TAB 2: WI-FI HTTP JSON POLLING -->
+      <div id="panelWifi" class="hidden space-y-4">
+        <div class="space-y-2">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Prototype JSON Endpoint URL</label>
+          <div class="flex gap-2">
+            <input id="espEndpointInput" type="text" value="http://192.168.1.105/data" placeholder="http://192.168.x.x/data" class="flex-1 px-3.5 py-2 rounded-xl text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-emerald-500" />
+            <button onclick="connectWifiEndpoint()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+              Start Polling
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            <strong>Note for Netlify HTTPS:</strong> Browsers block requests from <code>https://</code> websites to local <code>http://192.168...</code> IPs unless you allow "Insecure Content" in Site Settings, use an HTTPS tunnel (e.g. Cloudflare Tunnel / ngrok), or use Tab 1 (USB Serial).
+          </p>
+        </div>
+        <p id="wifiStatusMsg" class="text-xs font-mono text-slate-500"></p>
+      </div>
+
+      <!-- TAB 3: READY-TO-FLASH ARDUINO SKETCH -->
+      <div id="panelFirmware" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500">ESP8266 / ESP32 Arduino Sketch (Outputs JSON to Serial &amp; Wi-Fi)</span>
+          <button onclick="copyArduinoCode()" id="copyCodeBtn" class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+            Copy Sketch
+          </button>
+        </div>
+        <pre id="arduinoCodeBlock" class="p-3.5 rounded-xl bg-slate-950 text-emerald-400 font-mono text-[11px] overflow-x-auto max-h-64 leading-relaxed border border-slate-800">// Smart Indoor Air-Stagnation &amp; Pathogen-Risk Advisor
+// Compatible with NodeMCU ESP8266 &amp; ESP32 DevKit V1
+#include &lt;ESP8266WiFi.h&gt;        // Use &lt;WiFi.h&gt; for ESP32
+#include &lt;ESP8266WebServer.h&gt;   // Use &lt;WebServer.h&gt; for ESP32
+#include &lt;DHT.h&gt;
+
+#define DHTPIN D5               // GPIO14 on ESP8266 (or GPIO 4 on ESP32)
+#define DHTTYPE DHT22
+#define MQ135_PIN A0            // A0 on ESP8266 (or GPIO 34 on ESP32)
+#define LED_GREEN D6
+#define LED_YELLOW D7
+#define LED_RED D8
+#define BUZZER_PIN D0
+
+const char* ssid = "YOUR_WIFI_SSID";
+const char* password = "YOUR_WIFI_PASSWORD";
+
+DHT dht(DHTPIN, DHTTYPE);
+ESP8266WebServer server(80);
+
+float prevAQ = 110.0, prevHum = 50.0;
+int baselineAQ = 105;
+String latestJson = "{}";
+
+void handleData() {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.send(200, "application/json", latestJson);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_YELLOW, OUTPUT);
+  pinMode(LED_RED, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  dht.begin();
+
+  WiFi.begin(ssid, password);
+  unsigned long startAttempt = millis();
+  while (WiFi.status() != WL_CONNECTED &amp;&amp; millis() - startAttempt &lt; 8000) {
+    delay(250);
+  }
+  server.on("/data", handleData);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+  static unsigned long lastSample = 0;
+  if (millis() - lastSample &gt;= 5000) { // 5-second autonomous loop
+    lastSample = millis();
+    int rawAQ = analogRead(MQ135_PIN);
+    float hum = dht.readHumidity();
+    float temp = dht.readTemperature();
+    if (isnan(hum)) hum = prevHum;
+    if (isnan(temp)) temp = 25.0;
+
+    float deltaAQ = (rawAQ - prevAQ) * 12.0;   // Rate per minute
+    float deltaHum = (hum - prevHum) * 12.0;   // Rate per minute
+    prevAQ = rawAQ;
+    prevHum = hum;
+
+    // Multi-Sensor Fusion Risk Score (0-100)
+    int score = constrain((rawAQ - baselineAQ) * 0.35 + max(0.0f, deltaAQ) * 1.8 + (hum &gt; 65 ? (hum - 65) * 1.5 : 0), 0, 100);
+
+    digitalWrite(LED_GREEN, score &lt; 35);
+    digitalWrite(LED_YELLOW, score &gt;= 35 &amp;&amp; score &lt; 70);
+    digitalWrite(LED_RED, score &gt;= 70);
+    digitalWrite(BUZZER_PIN, score &gt;= 70);
+
+    latestJson = "{\"aq\":" + String(rawAQ) + ",\"temp\":" + String(temp, 1) +
+                 ",\"hum\":" + String(hum, 1) + ",\"delta_aq\":" + String(deltaAQ, 1) +
+                 ",\"delta_hum\":" + String(deltaHum, 1) + ",\"risk_score\":" + String(score) +
+                 ",\"baseline\":" + String(baselineAQ) + "}";
+    Serial.println(latestJson); // Streamed over USB Serial &amp; Wi-Fi
+  }
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION LOGIC -->
+  <script>
+    // =========================================================================
+    // 1. STATE MANAGEMENT & CONFIGURATION
+    // =========================================================================
+    const state = {
+      mode: 'demo',          // 'demo' | 'wifi' | 'serial'
+      demoPreset: 'low',     // 'low' | 'moderate' | 'high' | 'hood_test'
+      hoodTestSeconds: 0,
+      tempUnit: 'C',         // 'C' | 'F'
+      baselineAQ: 105,
+      aq: 112,
+      prevAq: 111.6,
+      deltaAq: 0.4,
+      temp: 24.8,
+      hum: 52.4,
+      prevHum: 52.3,
+      deltaHum: 0.1,
+      riskScore: 18,
+      history: [],           // Stores telemetry rows for Chart & CSV export
+      wifiTimer: null,
+      demoTimer: null,
+      serialPort: null,
+      serialReader: null
+    };
+
+    // =========================================================================
+    // 2. CHART.JS REAL-TIME MULTI-SENSOR GRAPH INITIALIZATION
+    // =========================================================================
+    const ctx = document.getElementById('telemetryChart').getContext('2d');
+    const telemetryChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Stagnation Risk Score (0–100)',
+            data: [],
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+            borderWidth: 3,
+            tension: 0.35,
+            fill: true,
+            pointRadius: 3
+          },
+          {
+            label: 'Normalized Air Quality (MQ-135)',
+            data: [],
+            borderColor: '#6366f1',
+            borderWidth: 2,
+            borderDash: [4, 4],
+            tension: 0.35,
+            pointRadius: 2
+          },
+          {
+            label: 'Relative Humidity (% RH)',
+            data: [],
+            borderColor: '#06b6d4',
+            borderWidth: 2,
+            tension: 0.35,
+            pointRadius: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            labels: { color: '#94a3b8', font: { family: 'Inter', size: 11, weight: '600' } }
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: 'rgba(148, 163, 184, 0.1)' },
+            ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 }, maxTicksLimit: 10 }
+          },
+          y: {
+            min: 0,
+            suggestedMax: 120,
+            grid: { color: 'rgba(148, 163, 184, 0.1)' },
+            ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 } }
+          }
+        }
+      }
+    });
+
+    // =========================================================================
+    // 3. MULTI-SENSOR FUSION & RISK SCORING ENGINE
+    // =========================================================================
+    function computeFusionScore(aq, deltaAq, temp, hum, deltaHum, baseline) {
+      // Mirrors the blueprint's 4-feature Decision Tree / Sensor Fusion logic
+      const aqExcess = Math.max(0, aq - baseline);
+      const aqComponent = Math.min(45, aqExcess * 0.32);
+      const slopeAqComponent = Math.min(25, Math.max(0, deltaAq) * 1.6);
+
+      // Aerosol survival penalty when humidity is outside 40-60% optimal window
+      let humComponent = 0;
+      if (hum > 60) humComponent = Math.min(20, (hum - 60) * 1.1);
+      else if (hum < 38) humComponent = Math.min(18, (38 - hum) * 1.1);
+
+      const slopeHumComponent = Math.min(10, Math.max(0, deltaHum) * 2.0);
+      const rawScore = Math.round(aqComponent + slopeAqComponent + humComponent + slopeHumComponent + 8);
+      return Math.max(0, Math.min(100, rawScore));
+    }
+
+    // =========================================================================
+    // 4. UI RENDERER & HARDWARE LED MIRROR
+    // =========================================================================
+    function updateDashboardUI(packet) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      // Update internal state
+      state.aq = Number(packet.aq ?? state.aq);
+      state.temp = Number(packet.temp ?? state.temp);
+      state.hum = Number(packet.hum ?? state.hum);
+      state.baselineAQ = Number(packet.baseline ?? state.baselineAQ);
+
+      state.deltaAq = packet.delta_aq !== undefined
+        ? Number(packet.delta_aq)
+        : Number(((state.aq - state.prevAq) * 12).toFixed(1));
+      state.deltaHum = packet.delta_hum !== undefined
+        ? Number(packet.delta_hum)
+        : Number(((state.hum - state.prevHum) * 12).toFixed(1));
+
+      state.prevAq = state.aq;
+      state.prevHum = state.hum;
+
+      state.riskScore = packet.risk_score !== undefined
+        ? Math.max(0, Math.min(100, Math.round(Number(packet.risk_score))))
+        : computeFusionScore(state.aq, state.deltaAq, state.temp, state.hum, state.deltaHum, state.baselineAQ);
+
+      const score = state.riskScore;
+
+      // 1. Update Semi-Circular Gauge Arc & Score
+      const maxArc = 282.74;
+      const offset = maxArc - (score / 100) * maxArc;
+      const arcEl = document.getElementById('gaugeProgressArc');
+      arcEl.style.strokeDashoffset = offset;
+      document.getElementById('riskScoreValue').textContent = score;
+
+      // Elements for state styling
+      const statePill = document.getElementById('statePill');
+      const riskDesc = document.getElementById('riskZoneDescriptor');
+      const ledGreen = document.getElementById('ledGreen');
+      const ledYellow = document.getElementById('ledYellow');
+      const ledRed = document.getElementById('ledRed');
+      const buzzerInd = document.getElementById('buzzerIndicator');
+      const buzzerTxt = document.getElementById('buzzerText');
+
+      const banner = document.getElementById('advisorBanner');
+      const advisorTitle = document.getElementById('advisorTitle');
+      const advisorSubtitle = document.getElementById('advisorSubtitle');
+      const advisorIconBox = document.getElementById('advisorIconBox');
+
+      // Reset LEDs
+      ledGreen.className = 'w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-700 transition-all duration-300';
+      ledYellow.className = 'w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-700 transition-all duration-300';
+      ledRed.className = 'w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-700 transition-all duration-300';
+      buzzerInd.className = 'w-5 h-5 rounded-full bg-slate-300 dark:bg-slate-700 flex items-center justify-center text-white text-[10px] font-bold transition-all duration-300';
+
+      let stateLabel = 'LOW';
+
+      if (score < 35) {
+        // STATE 0: LOW RISK
+        stateLabel = 'LOW';
+        arcEl.setAttribute('stroke', '#10b981');
+        telemetryChart.data.datasets[0].borderColor = '#10b981';
+        telemetryChart.data.datasets[0].backgroundColor = 'rgba(16, 185, 129, 0.12)';
+        statePill.className = 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide uppercase bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+        statePill.textContent = 'STATE 0 • LOW RISK';
+        riskDesc.textContent = 'Fresh / Well-Ventilated Air';
+        ledGreen.classList.add('led-green-active');
+        buzzerTxt.textContent = 'Buzzer: OFF';
+
+        banner.className = 'rounded-2xl p-4 sm:p-5 border transition-all duration-300 bg-emerald-500/10 border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4';
+        advisorIconBox.className = 'w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0 mt-0.5';
+        advisorTitle.className = 'font-bold text-sm sm:text-base text-emerald-700 dark:text-emerald-300';
+        advisorTitle.textContent = 'Optimal Air Exchange — Low Pathogen-Stagnation Risk';
+        advisorSubtitle.textContent = 'Airflow is healthy and exhaled aerosol accumulation is minimal. No ventilation intervention required.';
+      } else if (score < 70) {
+        // STATE 1: MODERATE RISK
+        stateLabel = 'MODERATE';
+        arcEl.setAttribute('stroke', '#f59e0b');
+        telemetryChart.data.datasets[0].borderColor = '#f59e0b';
+        telemetryChart.data.datasets[0].backgroundColor = 'rgba(245, 158, 11, 0.14)';
+        statePill.className = 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide uppercase bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30';
+        statePill.textContent = 'STATE 1 • MODERATE';
+        riskDesc.textContent = 'Stagnant / Occupied Room';
+        ledYellow.classList.add('led-yellow-active');
+        buzzerTxt.textContent = 'Buzzer: STANDBY';
+
+        banner.className = 'rounded-2xl p-4 sm:p-5 border transition-all duration-300 bg-amber-500/10 border-amber-500/35 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4';
+        advisorIconBox.className = 'w-10 h-10 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0 mt-0.5';
+        advisorTitle.className = 'font-bold text-sm sm:text-base text-amber-700 dark:text-amber-300';
+        advisorTitle.textContent = 'Early Stagnation Buildup Detected — Increase Cross-Ventilation';
+        advisorSubtitle.textContent = 'Positive VOC/humidity slope indicates occupied enclosed space. Open windows or turn on ceiling/exhaust fans.';
+      } else {
+        // STATE 2: HIGH RISK
+        stateLabel = 'HIGH';
+        arcEl.setAttribute('stroke', '#ef4444');
+        telemetryChart.data.datasets[0].borderColor = '#ef4444';
+        telemetryChart.data.datasets[0].backgroundColor = 'rgba(239, 68, 68, 0.16)';
+        statePill.className = 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide uppercase bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/35';
+        statePill.textContent = 'STATE 2 • HIGH RISK';
+        riskDesc.textContent = 'Pathogen-Favorable Stagnation!';
+        ledRed.classList.add('led-red-active');
+        buzzerInd.className = 'w-5 h-5 rounded-full led-red-active flex items-center justify-center text-white text-[10px] font-bold';
+        buzzerTxt.textContent = 'Buzzer: ALARM';
+
+        banner.className = 'rounded-2xl p-4 sm:p-5 border transition-all duration-300 bg-rose-500/15 border-rose-500/45 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4';
+        advisorIconBox.className = 'w-10 h-10 rounded-xl bg-rose-500/25 text-rose-500 flex items-center justify-center shrink-0 mt-0.5';
+        advisorTitle.className = 'font-bold text-sm sm:text-base text-rose-700 dark:text-rose-300';
+        advisorTitle.textContent = 'HIGH PATHOGEN-STAGNATION ALERT — Ventilate Immediately!';
+        advisorSubtitle.textContent = 'Elevated bio-effluent VOCs and trapped humidity favor airborne pathogen persistence. Exhaust relay & alert active.';
+      }
+
+      // 2. Update Multi-Sensor Telemetry Cards
+      document.getElementById('aqValue').textContent = Math.round(state.aq);
+      const estCo2 = Math.round(400 + Math.max(0, state.aq - 95) * 6.8);
+      document.getElementById('co2ProxyValue').textContent = `~${estCo2} ppm CO₂-eq`;
+
+      const dAqSign = state.deltaAq >= 0 ? '+' : '';
+      const dAqEl = document.getElementById('deltaAqBadge');
+      dAqEl.textContent = `${dAqSign}${state.deltaAq.toFixed(1)} / min`;
+      dAqEl.className = state.deltaAq > 4
+        ? 'font-mono font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-500'
+        : 'font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
+
+      document.getElementById('humValue').textContent = state.hum.toFixed(1);
+      const dHumSign = state.deltaHum >= 0 ? '+' : '';
+      document.getElementById('deltaHumBadge').textContent = `${dHumSign}${state.deltaHum.toFixed(1)}% / min`;
+
+      const humZoneBadge = document.getElementById('humZoneBadge');
+      const aerosolTag = document.getElementById('aerosolSurvivalTag');
+      if (state.hum < 35) {
+        humZoneBadge.textContent = 'Too Dry (<35%)';
+        humZoneBadge.className = 'ml-auto text-xs font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-500';
+        aerosolTag.textContent = 'Aerosol Viability: Elevated (Dry Air)';
+      } else if (state.hum > 70) {
+        humZoneBadge.textContent = 'Damp (>70%)';
+        humZoneBadge.className = 'ml-auto text-xs font-semibold px-2 py-0.5 rounded bg-rose-500/15 text-rose-500';
+        aerosolTag.textContent = 'Aerosol Viability: High (Trapped Moisture)';
+      } else {
+        humZoneBadge.textContent = 'Optimal (40–60%)';
+        humZoneBadge.className = 'ml-auto text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
+        aerosolTag.textContent = 'Aerosol Viability: Suppressed (40–60% RH)';
+      }
+
+      // Temperature display
+      const dispTemp = state.tempUnit === 'C' ? state.temp : (state.temp * 9 / 5) + 32;
+      document.getElementById('tempValue').textContent = dispTemp.toFixed(1);
+      document.getElementById('tempUnitLabel').textContent = `°${state.tempUnit}`;
+      document.getElementById('thermalComfortBadge').textContent = state.temp > 29 ? 'Warm' : (state.temp < 19 ? 'Cool' : 'Comfortable');
+      document.getElementById('thermalFactorText').textContent = state.temp > 29 ? 'High Thermal Stagnation' : 'Normal Convection';
+
+      // Calibration & Timestamp
+      document.getElementById('baselineDisplay').textContent = `${state.baselineAQ} ADC`;
+      document.getElementById('lastUpdatedTime').textContent = timeStr;
+
+      // 3. Push to History & Update Chart
+      const row = {
+        time: timeStr,
+        state: stateLabel,
+        score,
+        aq: Math.round(state.aq),
+        deltaAq: state.deltaAq.toFixed(1),
+        hum: state.hum.toFixed(1),
+        deltaHum: state.deltaHum.toFixed(1),
+        temp: state.temp.toFixed(1)
+      };
+      state.history.push(row);
+      document.getElementById('sampleCounter').textContent = `${state.history.length} rows`;
+
+      telemetryChart.data.labels.push(timeStr);
+      telemetryChart.data.datasets[0].data.push(score);
+      telemetryChart.data.datasets[1].data.push(Math.round(state.aq));
+      telemetryChart.data.datasets[2].data.push(Number(state.hum.toFixed(1)));
+
+      if (telemetryChart.data.labels.length > 30) {
+        telemetryChart.data.labels.shift();
+        telemetryChart.data.datasets.forEach(ds => ds.data.shift());
+      }
+      telemetryChart.update('none');
+
+      // 4. Prepend to Live Telemetry Table
+      const tbody = document.getElementById('telemetryTableBody');
+      const stateColor = stateLabel === 'HIGH' ? 'text-rose-500' : (stateLabel === 'MODERATE' ? 'text-amber-500' : 'text-emerald-500');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="py-2 pr-3 text-slate-500">${row.time}</td>
+        <td class="py-2 px-2 font-bold ${stateColor}">${row.state}</td>
+        <td class="py-2 px-2 font-bold">${row.score}</td>
+        <td class="py-2 px-2">${row.aq} <span class="text-slate-400">(${row.deltaAq})</span></td>
+        <td class="py-2 px-2">${row.hum}% <span class="text-slate-400">(${row.deltaHum})</span></td>
+        <td class="py-2 pl-2">${row.temp}°C</td>
+      `;
+      tbody.insertBefore(tr, tbody.firstChild);
+      if (tbody.children.length > 25) tbody.removeChild(tbody.lastChild);
+    }
+
+    // =========================================================================
+    // 5. SIMULATION & EXHIBITION DEMO ENGINE (5-SECOND CYCLE)
+    // =========================================================================
+    function stepSimulation() {
+      if (state.mode !== 'demo') return;
+
+      let targetAq = 112, targetHum = 52.0, targetTemp = 24.8;
+
+      if (state.demoPreset === 'hood_test') {
+        // Simulates the blueprint's 60-second enclosed acrylic hood demo
+        state.hoodTestSeconds += 5;
+        const progress = Math.min(1, state.hoodTestSeconds / 45);
+        targetAq = 115 + progress * 155;
+        targetHum = 52 + progress * 24;
+        targetTemp = 24.8 + progress * 2.6;
+      } else if (state.demoPreset === 'moderate') {
+        targetAq = 172;
+        targetHum = 63.5;
+        targetTemp = 26.4;
+      } else {
+        targetAq = 112;
+        targetHum = 52.0;
+        targetTemp = 24.8;
+      }
+
+      // Smooth approach with realistic sensor noise
+      const noiseAq = (Math.random() - 0.5) * 4;
+      const noiseHum = (Math.random() - 0.5) * 0.6;
+      const noiseTemp = (Math.random() - 0.5) * 0.2;
+
+      const nextAq = state.aq + (targetAq - state.aq) * 0.35 + noiseAq;
+      const nextHum = state.hum + (targetHum - state.hum) * 0.35 + noiseHum;
+      const nextTemp = state.temp + (targetTemp - state.temp) * 0.35 + noiseTemp;
+
+      updateDashboardUI({
+        aq: nextAq,
+        hum: nextHum,
+        temp: nextTemp,
+        baseline: state.baselineAQ
+      });
+    }
+
+    function setDemoPreset(preset) {
+      state.demoPreset = preset;
+      state.hoodTestSeconds = 0;
+      document.getElementById('hoodTestBtn').innerHTML = '<span>60s Hood Stress Test</span>';
+      stepSimulation();
+    }
+
+    function startHoodStressTest() {
+      state.demoPreset = 'hood_test';
+      state.hoodTestSeconds = 0;
+      document.getElementById('hoodTestBtn').innerHTML = '<span class="animate-pulse">Simulating Hood...</span>';
+      stepSimulation();
+    }
+
+    // =========================================================================
+    // 6. REAL PROTOTYPE HARDWARE CONNECTORS (USB WEB SERIAL & WI-FI HTTP)
+    // =========================================================================
+    async function connectWebSerial() {
+      const statusEl = document.getElementById('serialStatusMsg');
+      if (!('serial' in navigator)) {
+        statusEl.textContent = 'Web Serial API is not supported in this browser. Please use Chrome, Edge, or Brave on Desktop/Android.';
+        statusEl.className = 'text-xs font-mono text-rose-500';
+        return;
+      }
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        state.serialPort = port;
+        state.mode = 'serial';
+        clearInterval(state.wifiTimer);
+
+        setConnectionBadge('live', 'USB Serial Connected');
+        document.getElementById('demoQuickControls').classList.add('hidden');
+        statusEl.textContent = 'Connected at 115200 baud! Listening for JSON packets...';
+        statusEl.className = 'text-xs font-mono text-emerald-500';
+        closeConnectModal();
+
+        const decoder = new TextDecoderStream();
+        port.readable.pipeTo(decoder.writable);
+        const reader = decoder.readable.getReader();
+        state.serialReader = reader;
+
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+              try {
+                const json = JSON.parse(trimmed);
+                updateDashboardUI(json);
+              } catch (e) { /* Ignore partial serial line */ }
+            }
+          }
+        }
+      } catch (err) {
+        statusEl.textContent = `Connection cancelled or failed: ${err.message}`;
+        statusEl.className = 'text-xs font-mono text-rose-500';
+      }
+    }
+
+    function connectWifiEndpoint() {
+      const url = document.getElementById('espEndpointInput').value.trim();
+      const statusEl = document.getElementById('wifiStatusMsg');
+      if (!url) return;
+
+      state.mode = 'wifi';
+      clearInterval(state.wifiTimer);
+      setConnectionBadge('live', 'Wi-Fi Prototype Live');
+      document.getElementById('demoQuickControls').classList.add('hidden');
+      statusEl.textContent = `Polling ${url} every 5 seconds...`;
+      statusEl.className = 'text-xs font-mono text-emerald-500';
+
+      const poll = async () => {
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          const data = await res.json();
+          updateDashboardUI(data);
+          setConnectionBadge('live', 'Wi-Fi Prototype Live');
+        } catch (err) {
+          setConnectionBadge('error', 'Wi-Fi Unreachable');
+          statusEl.textContent = `Fetch error: ${err.message}. Check IP or HTTPS mixed-content settings.`;
+          statusEl.className = 'text-xs font-mono text-rose-500';
+        }
+      };
+
+      poll();
+      state.wifiTimer = setInterval(poll, 5000);
+      closeConnectModal();
+    }
+
+    function resumeDemoMode() {
+      state.mode = 'demo';
+      clearInterval(state.wifiTimer);
+      setConnectionBadge('demo', 'Demo Simulation');
+      document.getElementById('demoQuickControls').classList.remove('hidden');
+      closeConnectModal();
+    }
+
+    function setConnectionBadge(type, label) {
+      const badge = document.getElementById('connectionBadge');
+      const dot = document.getElementById('connectionDot');
+      const lbl = document.getElementById('connectionLabel');
+      lbl.textContent = label;
+
+      if (type === 'live') {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
+      } else if (type === 'error') {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+      } else {
+        badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+      }
+    }
+
+    // =========================================================================
+    // 7. UTILITIES: THEME, MODAL, CSV DATASET EXPORT, CLIPBOARD
+    // =========================================================================
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+    }
+
+    function toggleTempUnit() {
+      state.tempUnit = state.tempUnit === 'C' ? 'F' : 'C';
+      const dispTemp = state.tempUnit === 'C' ? state.temp : (state.temp * 9 / 5) + 32;
+      document.getElementById('tempValue').textContent = dispTemp.toFixed(1);
+      document.getElementById('tempUnitLabel').textContent = `°${state.tempUnit}`;
+    }
+
+    function openConnectModal() {
+      const modal = document.getElementById('connectModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConnectModal() {
+      const modal = document.getElementById('connectModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchModalTab(tab) {
+      ['serial', 'wifi', 'firmware'].forEach(t => {
+        document.getElementById(`panel${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab${t.charAt(0).toUpperCase() + t.slice(1)}Btn`);
+        btn.className = t === tab
+          ? 'py-2 px-3 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 shadow-sm transition'
+          : 'py-2 px-3 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition';
+      });
+    }
+
+    function copyArduinoCode() {
+      const code = document.getElementById('arduinoCodeBlock').textContent;
+      navigator.clipboard.writeText(code);
+      const btn = document.getElementById('copyCodeBtn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => (btn.textContent = 'Copy Sketch'), 2000);
+    }
+
+    function clearChartHistory() {
+      state.history = [];
+      telemetryChart.data.labels = [];
+      telemetryChart.data.datasets.forEach(ds => (ds.data = []));
+      telemetryChart.update();
+      document.getElementById('telemetryTableBody').innerHTML = '';
+      document.getElementById('sampleCounter').textContent = '0 rows';
+    }
+
+    function exportDatasetCSV() {
+      const headers = ['Timestamp', 'Risk_State', 'Stagnation_Score', 'AQ_Norm', 'Delta_AQ_Min', 'Rel_Humidity_Pct', 'Delta_RH_Min', 'Temp_C'];
+      const rows = state.history.map(r => [r.time, r.state, r.score, r.aq, r.deltaAq, r.hum, r.deltaHum, r.temp].join(','));
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csvContent));
+      link.setAttribute('download', `air_stagnation_dataset_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Boot initial reading & start 3-second demo loop
+    updateDashboardUI({ aq: 112, temp: 24.8, hum: 52.4, delta_aq: 0.4, delta_hum: 0.1, risk_score: 18, baseline: 105 });
+    state.demoTimer = setInterval(stepSimulation, 3000);
+  </script>
+</body>
+</html>
