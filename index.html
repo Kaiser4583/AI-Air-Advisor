@@ -54,6 +54,7 @@ code{background:#0006;padding:1px 6px;border-radius:5px;color:var(--g)}
 @media(max-width:850px){.lvs{grid-template-columns:1fr}}
 footer{text-align:center;color:var(--mut);font-size:.75rem;margin-top:24px}
 </style>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#06141a"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <div class="w">
@@ -219,6 +220,7 @@ $('cu').onclick=async()=>{
 
 setInterval(()=>{if(mode!=='demo'&&Date.now()-lastRx>20000&&$('dot').classList.contains('on'))setSt('No data — check prototype',false)},5000);
 draw();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
