@@ -2,263 +2,209 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Smart Air Advisor · Pathogen-Risk Dashboard</title>
-<script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.4/dist/mqtt.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Air Advisor</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#06050d"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
-:root{--bg:#06141a;--card:rgba(255,255,255,.06);--bd:rgba(255,255,255,.1);--tx:#e8f4f2;--mut:#8fb0ad;--g:#2ee59d;--y:#ffd23f;--r:#ff4d5e;--c:var(--g)}
-*{box-sizing:border-box;margin:0}
-body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--tx);min-height:100vh;background:radial-gradient(900px 500px at 10% -10%,#0f4a4a55,transparent),radial-gradient(700px 500px at 100% 0,#1b3a7a44,transparent),var(--bg);padding:20px 16px 40px}
-.w{max-width:1050px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:20px}
-h1{font-size:1.35rem;letter-spacing:.3px}h1 span{color:var(--g)}
-.sub{color:var(--mut);font-size:.8rem;margin-top:2px}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--bd);border-radius:99px;background:var(--card);font-size:.8rem}
-.dot{width:9px;height:9px;border-radius:50%;background:#777}.dot.on{background:var(--g);box-shadow:0 0 10px var(--g);animation:p 1.4s infinite}
-@keyframes p{50%{opacity:.4}}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr)}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:18px;backdrop-filter:blur(8px)}
-.hero{grid-column:span 5;text-align:center}.side{grid-column:span 7}
-.m{grid-column:span 3}.wide{grid-column:span 12}
-@media(max-width:850px){.hero,.side{grid-column:span 12}.m{grid-column:span 6}}
-.lbl{font-size:.7rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut)}
-svg.g{width:100%;max-width:320px}
-.arc{fill:none;stroke-width:16;stroke-linecap:round}
-#fill{stroke:var(--c);stroke-dasharray:314.16;stroke-dashoffset:314.16;transition:stroke-dashoffset .8s,stroke .5s;filter:drop-shadow(0 0 8px var(--c))}
-#score{font-size:46px;font-weight:700;fill:var(--tx)}
-.badge{display:inline-block;margin-top:4px;padding:7px 22px;border-radius:99px;font-weight:700;letter-spacing:1px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);border:1px solid var(--c)}
-.leds{display:flex;justify-content:center;gap:14px;margin-top:16px}
-.led{width:20px;height:20px;border-radius:50%;opacity:.18;transition:.4s}.led.on{opacity:1}
-.v{font-size:2rem;font-weight:700;margin:6px 0 2px}.u{font-size:.9rem;color:var(--mut);font-weight:400}
-.bar{height:6px;background:#ffffff14;border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:var(--g);transition:.6s}
-.tip{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--bd);font-size:.92rem}
-.tip:first-of-type{border:0}
-canvas{width:100%;height:190px;display:block}
-.alert{display:none;margin-bottom:14px;padding:12px 16px;border-radius:14px;background:#ff4d5e22;border:1px solid var(--r);color:#ffc2c8;font-weight:600}
-.alert.show{display:block;animation:p 1s infinite}
-.tabs{display:flex;gap:6px;margin:10px 0 12px;flex-wrap:wrap}
-.tabs button,.btn{font:inherit;font-size:.85rem;color:var(--tx);background:#ffffff0f;border:1px solid var(--bd);border-radius:10px;padding:8px 14px;cursor:pointer}
-.tabs button.a,.btn.p{background:var(--g);color:#032;border-color:var(--g);font-weight:700}
-.pn{display:none;font-size:.85rem;color:var(--mut)}.pn.a{display:block}
-input{font:inherit;width:100%;margin:8px 0;padding:9px 12px;border-radius:10px;border:1px solid var(--bd);background:#0007;color:var(--tx)}
-code{background:#0006;padding:1px 6px;border-radius:5px;color:var(--g)}
-.leg{display:flex;gap:14px;font-size:.75rem;color:var(--mut);margin-top:6px}.leg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
-.fanrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.fanic{width:58px;height:58px;flex:none}.fanrow.on .fanic{animation:sp .6s linear infinite;filter:drop-shadow(0 0 8px var(--g))}
+:root{--bg:#06050d;--tx:#ebe7ff;--mut:#9a93b9;--pur:#a259ff;--g:#34d399;--y:#fbbf24;--r:#f87171;--lv:var(--g);--disp:'Outfit','Segoe UI',sans-serif;--body:'Inter','Segoe UI',system-ui,sans-serif;--gl:#ffffff0d;--bd:#a78bfa40}
+body[data-risk=MODERATE]{--lv:var(--y)}body[data-risk=HIGH]{--lv:var(--r)}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
+body{font-family:var(--body);color:var(--tx);background:radial-gradient(1100px 700px at 50% 38%,#1b0f3c,transparent 62%),var(--bg);min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;background-image:radial-gradient(1px 1px at 20px 30px,#fff9,transparent),radial-gradient(1px 1px at 90px 140px,#fff6,transparent),radial-gradient(1.5px 1.5px at 160px 70px,#fff8,transparent);background-size:200px 200px,251px 251px,313px 313px}
+button,input{font:inherit}
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:14px clamp(14px,3vw,40px);backdrop-filter:blur(12px);background:#06050dcc;border-bottom:1px solid #ffffff10}
+.logo{display:flex;align-items:center;gap:10px;font:600 1.2rem var(--disp);color:var(--tx);text-decoration:none}
+.logo svg{width:30px;height:30px}
+.links a{color:var(--tx);text-decoration:none;font-weight:500;font-size:.92rem;margin:0 14px;opacity:.9}.links a:hover{color:#c4b5fd}
+.rt{display:flex;align-items:center;gap:10px}
+.st{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--mut)}
+.dot{width:8px;height:8px;border-radius:50%;background:#666}.dot.on{background:var(--g);box-shadow:0 0 0 4px #34d39933}.dot.demo{background:var(--y)}
+.btn{background:var(--pur);color:#fff;border:0;border-radius:99px;padding:11px 22px;font-weight:500;cursor:pointer;transition:.2s}.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn.ghost{background:var(--gl);border:1px solid var(--bd);color:var(--tx)}
+button:focus-visible,input:focus-visible{outline:2px solid #c4b5fd;outline-offset:2px}
+#alert{display:none;position:relative;z-index:10;text-align:center;background:#f87171;color:#1b0505;font-weight:600;padding:10px 16px}
+body[data-risk=HIGH] #alert.on{display:block}
+.hero{position:relative;height:min(94vh,800px);min-height:600px;overflow:hidden}
+.ttl{position:absolute;left:0;right:0;top:3%;text-align:center;font:300 clamp(3rem,12.6vw,11rem)/1.05 var(--disp);white-space:nowrap;z-index:1;user-select:none;background:linear-gradient(#d5cef0 25%,#6a5f9100 108%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bw{position:absolute;left:50%;bottom:-7%;transform:translateX(-50%);width:min(80vw,640px);aspect-ratio:1;z-index:2;filter:drop-shadow(0 0 70px #7c3aed55)}
+#ball{width:100%;height:100%;display:block}
+.core{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;text-shadow:0 2px 24px #000}
+.core b{font:200 clamp(3.4rem,10vw,6.5rem)/1 var(--disp)}.core small{letter-spacing:.3em;font-size:.7rem;color:#d8d0f5}
+.pill{display:inline-block;margin-top:12px;padding:6px 18px;border-radius:99px;font:600 .85rem var(--disp);letter-spacing:.12em;background:var(--lv);color:#10101a;transition:.5s}
+.tile{position:absolute;z-index:4;width:152px;padding:14px 14px 12px;border-radius:16px;border:1px solid var(--bd);backdrop-filter:blur(10px);
+ background:radial-gradient(circle at 9px 9px,#d8cfff 1.5px,#0000 2.2px),radial-gradient(circle at calc(100% - 9px) 9px,#d8cfff 1.5px,#0000 2.2px),radial-gradient(circle at 9px calc(100% - 9px),#d8cfff 1.5px,#0000 2.2px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#d8cfff 1.5px,#0000 2.2px),linear-gradient(160deg,#a78bfa24,#ffffff08);text-align:center}
+.tile span{display:block;font:500 .66rem var(--disp);letter-spacing:.18em;color:#cfc6f2}
+.tile b{display:block;font:300 1.9rem var(--disp);margin:4px 0 0}.tile em{font-style:normal;font-size:.7rem;color:var(--mut)}
+.t1{left:max(4%,calc(50% - 400px));top:40%}.t2{right:max(4%,calc(50% - 400px));top:40%}.t3{left:max(4%,calc(50% - 400px));bottom:15%}.t4{right:max(4%,calc(50% - 400px));bottom:15%}
+.fanw{position:absolute;left:clamp(12px,2.5vw,32px);bottom:24px;z-index:4;display:flex;gap:12px;align-items:center;padding:10px 16px 10px 10px;border:1px solid var(--bd);border-radius:16px;background:var(--gl);backdrop-filter:blur(10px)}
+.fanw svg{width:44px;height:44px}.fanw.on svg{animation:sp .6s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.fanrow h3{font-size:1.05rem}.fanrow p{color:var(--mut);font-size:.85rem;margin-top:2px}
-.lvs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.lvc{border:1px solid var(--bd);border-radius:14px;padding:12px;font-size:.82rem;color:var(--mut);line-height:1.45;opacity:.6;transition:.4s}
-.lvc.cur{opacity:1;border-color:var(--k);background:color-mix(in srgb,var(--k) 10%,transparent)}
-.lvc b{display:block;color:var(--k);font-size:.95rem;margin-bottom:2px}.lvc i{font-style:normal;font-size:.72rem}
-@media(max-width:850px){.lvs{grid-template-columns:1fr}}
-footer{text-align:center;color:var(--mut);font-size:.75rem;margin-top:24px}
-</style>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#06141a"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<style>
-#splash{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 40%,#0d2e36,#06141a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .7s ease-in,transform .7s ease-in,visibility .7s}
-#splash.hide{opacity:0;visibility:hidden;transform:scale(1.18)}
-#lot{width:min(62vw,280px);height:min(62vw,280px)}#lot:empty{display:none}
-#splash svg{width:120px;height:120px;filter:drop-shadow(0 0 18px #2ee6a6aa)}
-#splash .blades{transform-origin:60px 60px;animation:spl 1.1s cubic-bezier(.5,0,.3,1) infinite}
-@keyframes spl{to{transform:rotate(360deg)}}
-#splash .ring{stroke-dasharray:340;stroke-dashoffset:340;animation:ring 1.6s ease-out forwards}
-@keyframes ring{to{stroke-dashoffset:0}}
-#splash h1{color:#e8fff6;font:800 1.7rem/1 'Bricolage Grotesque','Segoe UI',sans-serif;letter-spacing:.5px;opacity:0;animation:up .8s .4s forwards}
-#splash p{color:#8fb7ad;font:500 .9rem sans-serif;opacity:0;animation:up .8s .8s forwards}
+.fanw b{display:block;font:500 .9rem var(--disp)}.fanw small{color:var(--mut);font-size:.72rem}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+.sec{padding:36px 0 6px}.sec h2{font:300 clamp(1.6rem,4vw,2.4rem) var(--disp);margin-bottom:14px}
+.card{background:var(--gl);border:1px solid var(--bd);border-radius:22px;padding:22px;backdrop-filter:blur(10px)}
+.two{display:grid;grid-template-columns:1fr 1.5fr;gap:16px}
+.big{font:200 4.2rem/1 var(--disp);color:var(--lv)}.adv{color:var(--mut);margin-top:10px;line-height:1.5}
+.leds{display:flex;gap:10px;margin-top:16px}.led{width:14px;height:14px;border-radius:50%;opacity:.2;transition:.4s}.led.on{opacity:1;box-shadow:0 0 12px currentColor}
+canvas#ch{width:100%;height:230px;display:block}
+.lvs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.lv{border:1px solid var(--bd);border-radius:20px;padding:18px;opacity:.55;transition:.4s;line-height:1.5;font-size:.9rem;color:var(--mut)}.lv.cur{opacity:1;border-color:var(--k);background:color-mix(in srgb,var(--k) 10%,transparent)}
+.lv h3{font:500 1.1rem var(--disp);color:var(--k)}.lv i{font-style:normal;font-size:.76rem;display:block;margin:2px 0 6px}
+footer{text-align:center;color:var(--mut);font-size:.8rem;padding:30px 16px 40px;line-height:1.7}
+dialog{border:1px solid var(--bd);border-radius:24px;padding:24px;width:min(460px,92vw);background:#120d24;color:var(--tx)}dialog::backdrop{background:#000a}
+dialog h2{font:500 1.3rem var(--disp);margin-bottom:6px}dialog label{display:block;font-size:.8rem;color:var(--mut);margin:12px 0 4px}
+dialog input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--bd);background:#ffffff0d;color:var(--tx)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.hint{font-size:.76rem;color:var(--mut);margin-top:10px;line-height:1.5}
+#splash{position:fixed;inset:0;z-index:9999;background:#06141a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .7s ease-in,transform .7s ease-in,visibility .7s}
+#splash.hide{opacity:0;visibility:hidden;transform:scale(1.18)}#lot{width:min(62vw,280px);height:min(62vw,280px)}
+#splash h1{font:600 1.6rem var(--disp);color:#e8fff6;opacity:0;animation:up .8s .4s forwards}#splash p{color:#8fb7ad;font-size:.9rem;opacity:0;animation:up .8s .8s forwards}
 @keyframes up{from{transform:translateY(14px)}to{opacity:1;transform:none}}
-#splash .bar{width:140px;height:4px;border-radius:4px;background:#ffffff1a;overflow:hidden;margin-top:6px}
-#splash .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2ee6a6,#f5c542,#ff5d5d);animation:ld 3s linear forwards}
-@keyframes ld{to{width:100%}}
-@media(prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important}}
+@media(max-width:820px){.links{display:none}.two,.lvs{grid-template-columns:1fr}
+ .hero{height:auto;min-height:0;padding-bottom:16px}.ttl{position:relative;top:0;padding-top:18px}
+ .bw{position:relative;left:auto;bottom:auto;transform:none;margin:-4% auto 0;width:min(88vw,460px)}
+ .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px;position:relative;z-index:4;margin-top:-8%}
+ .tile{position:static;width:auto}.fanw{position:relative;left:auto;bottom:auto;margin:12px 16px 0;width:calc(100% - 32px)}}
+@media(min-width:821px){.tiles{display:contents}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 </style>
 </head>
-<body>
-<div id="splash" aria-hidden="true">
- <div id="lot"></div>
- <svg id="fb" viewBox="0 0 120 120"><circle class="ring" cx="60" cy="60" r="54" fill="none" stroke="#2ee6a6" stroke-width="4" stroke-linecap="round"/>
- <g class="blades" fill="#2ee6a6"><path d="M60 60C57 36 72 18 88 25c11 7 4 26-28 35z"/><path d="M60 60C84 57 102 72 95 88c-7 11-26 4-35-28z"/><path d="M60 60C63 84 48 102 32 95c-11-7-4-26 28-35z"/><path d="M60 60C36 63 18 48 25 32c7-11 26-4 35 28z"/></g><circle cx="60" cy="60" r="7" fill="#06141a"/></svg>
- <h1>Smart Air Advisor</h1><p>Breathe safer. Ventilate smarter.</p><div class="bar"><i></i></div>
-</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
-<script>
-(function(){
- var e=document.getElementById('splash'),done=false,fb=document.getElementById('fb');
- function exit(){if(done||!e)return;done=true;e.classList.add('hide');setTimeout(function(){e.remove()},900)}
- var safety=setTimeout(exit,5000);
- try{
-  var a=lottie.loadAnimation({container:document.getElementById('lot'),renderer:'svg',loop:false,autoplay:true,path:'splash-animation.json'});
-  a.addEventListener('DOMLoaded',function(){if(fb)fb.style.display='none';clearTimeout(safety);safety=setTimeout(exit,5000)});
-  a.addEventListener('complete',function(){setTimeout(exit,250)});
-  a.addEventListener('data_failed',function(){setTimeout(exit,2400)});
- }catch(err){setTimeout(exit,2400)}
-})();
-</script>
+<body data-risk="LOW">
+<div id="splash"><div id="lot"></div><h1>Smart Air Advisor</h1><p>Breathe safer. Ventilate smarter.</p></div>
 
-<div class="w">
-<header>
- <div><h1>🌬️ Smart Air <span>Advisor</span></h1><div class="sub">Indoor Air-Stagnation &amp; Pathogen-Risk Monitor · MQ-135 + DHT22 + ESP8266</div></div>
- <div class="pill"><span class="dot" id="dot"></span><span id="st">Demo mode</span></div>
+<nav class="nav">
+ <a class="logo" href="#top"><svg viewBox="0 0 64 64"><g fill="#a259ff"><path d="M32 32C30 18 38 8 46 12c6 4 2 14-14 20zM32 32C46 30 56 38 52 46c-4 6-14 2-20-14zM32 32C34 46 26 56 18 52c-6-4-2-14 14-20zM32 32C18 34 8 26 12 18c4-6 14-2 20 14z"/></g><circle cx="32" cy="32" r="4" fill="#06050d"/></svg>Air Advisor</a>
+ <div class="links"><a href="#top">Home</a><a href="#live">Live</a><a href="#levels">Levels</a></div>
+ <div class="rt"><div class="st"><span class="dot" id="dot"></span><span id="conn">Connecting…</span></div><button class="btn" id="setBtn">Connect</button></div>
+</nav>
+<div id="alert" role="alert">High risk: stagnant air. Open windows now. The purifier fan is running.</div>
+
+<header class="hero" id="top">
+ <div class="ttl">AIR ADVISOR</div>
+ <div class="bw"><canvas id="ball"></canvas>
+  <div class="core"><small>RISK SCORE</small><b id="score">--</b><div><span class="pill" id="state">WAITING</span></div></div></div>
+ <div class="tiles">
+  <div class="tile t1"><span>AIR QUALITY</span><b id="aq">--</b><em id="daq">MQ-135 index</em></div>
+  <div class="tile t2"><span>TEMPERATURE</span><b id="t">--</b><em>°C</em></div>
+  <div class="tile t3"><span>HUMIDITY</span><b id="h">--</b><em id="dh">% RH</em></div>
+  <div class="tile t4"><span>STAGNATION</span><b id="stag">--</b><em>rise per min</em></div>
+ </div>
+ <div class="fanw" id="fan"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="none" stroke="#ffffff22" stroke-width="2"/><g fill="#a259ff"><path d="M32 32C30 18 38 8 46 12c6 4 2 14-14 20zM32 32C46 30 56 38 52 46c-4 6-14 2-20-14zM32 32C34 46 26 56 18 52c-6-4-2-14 14-20zM32 32C18 34 8 26 12 18c4-6 14-2 20 14z"/></g><circle cx="32" cy="32" r="4" fill="#06050d"/></svg><div><b id="fanT">Fan OFF</b><small id="fanP">Auto-starts at score 35+</small></div></div>
 </header>
 
-<div class="alert" id="alert">⚠️ HIGH RISK — air is stagnant. Open windows / switch on ventilation now.</div>
+<main class="wrap">
+ <section class="sec" id="live"><h2>Live room status</h2>
+  <div class="two"><div class="card"><div class="big" id="big">--</div><p class="adv" id="adv">Waiting for the first reading from your prototype.</p>
+   <div class="leds"><i class="led" id="l0" style="background:var(--g);color:var(--g)"></i><i class="led" id="l1" style="background:var(--y);color:var(--y)"></i><i class="led" id="l2" style="background:var(--r);color:var(--r)"></i></div></div>
+   <div class="card"><canvas id="ch"></canvas></div></div></section>
+ <section class="sec" id="levels"><h2>What each level means</h2>
+  <div class="lvs"><div class="lv" id="v0" style="--k:var(--g)"><h3>Low risk</h3><i>Score 0–34</i>Green LED, buzzer silent, fan off. Ventilation is healthy.</div>
+   <div class="lv" id="v1" style="--k:var(--y)"><h3>Moderate risk</h3><i>Score 35–64</i>Yellow LED, beep every 12 s. Carbon-filter fan scrubs VOCs and odours.</div>
+   <div class="lv" id="v2" style="--k:var(--r)"><h3>High risk</h3><i>Score 65–100</i>Red LED, beep every 2 s, fan runs continuously. Open windows now.</div></div></section>
+</main>
+<footer>Score = air quality (60) + stagnation rate (20) + humidity penalty (15) + humidity spike (5).<br>Activated carbon removes VOCs, odours and smoke, not CO₂ or CO. Ventilate when risk is high.<br>Topic: <span id="tp"></span></footer>
 
-<div class="grid">
- <div class="card hero">
-  <div class="lbl">Pathogen-Stagnation Risk</div>
-  <svg class="g" viewBox="0 0 240 150"><path class="arc" d="M20 120A100 100 0 0 1 220 120" stroke="#ffffff14"/><path id="fill" class="arc" d="M20 120A100 100 0 0 1 220 120"/><text id="score" x="120" y="112" text-anchor="middle">--</text><text x="120" y="136" text-anchor="middle" fill="#8fb0ad" font-size="11">out of 100</text></svg>
-  <div class="badge" id="badge">WAITING</div>
-  <div class="leds"><div class="led" id="lg" style="background:var(--g);box-shadow:0 0 14px var(--g)"></div><div class="led" id="ly" style="background:var(--y);box-shadow:0 0 14px var(--y)"></div><div class="led" id="lr" style="background:var(--r);box-shadow:0 0 14px var(--r)"></div></div>
-  <div class="sub" style="margin-top:8px">Mirrors the LEDs on your prototype</div>
- </div>
+<dialog id="dlg"><h2>Connect your prototype</h2>
+ <label for="url">MQTT broker (WebSocket)</label><input id="url">
+ <label for="topic">Topic</label><input id="topic">
+ <p class="hint" id="usbHint">USB works only in Chrome or Edge on a computer. Close the Arduino Serial Monitor first.</p>
+ <div class="row"><button class="btn" id="save">Connect via Wi-Fi</button><button class="btn ghost" id="usb">Use USB cable</button><button class="btn ghost" id="demo">Run demo</button><button class="btn ghost" id="cancel">Close</button></div></dialog>
 
- <div class="card side">
-  <div class="lbl">What to do</div>
-  <div id="tips" style="margin-top:8px"></div>
- </div>
-
- <div class="card m"><div class="lbl">Air Quality Index</div><div class="v" id="vaq">--</div><div class="bar"><i id="baq"></i></div><div class="sub" id="saq">&nbsp;</div></div>
- <div class="card m"><div class="lbl">Temperature</div><div class="v"><span id="vt">--</span><span class="u"> °C</span></div><div class="bar"><i id="bt"></i></div><div class="sub">Comfort 20–26 °C</div></div>
- <div class="card m"><div class="lbl">Humidity</div><div class="v"><span id="vh">--</span><span class="u"> %</span></div><div class="bar"><i id="bh"></i></div><div class="sub" id="sh">Ideal 40–60 %</div></div>
- <div class="card m"><div class="lbl">Stagnation Rate</div><div class="v"><span id="vd">--</span><span class="u"> AQ/min</span></div><div class="sub" id="sd">ΔAQ over last minute</div></div>
-
- <div class="card wide" id="fanCard">
-  <div class="lbl">Auto-purifier (relay D1 · carbon filter fan)</div>
-  <div class="fanrow" id="fanrow" style="margin-top:10px">
-   <svg class="fanic" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="none" stroke="#ffffff22" stroke-width="2"/><g fill="var(--c)"><path d="M32 32C30 18 38 8 46 12c6 4 2 14-14 20zM32 32C46 30 56 38 52 46c-4 6-14 2-20-14zM32 32C34 46 26 56 18 52c-6-4-2-14 14-20zM32 32C18 34 8 26 12 18c4-6 14-2 20 14z"/></g><circle cx="32" cy="32" r="4" fill="#06141a"/></svg>
-   <div><h3 id="fanT">Fan OFF</h3><p id="fanP">Standby. Starts automatically at a score of 35 or more.</p></div>
-  </div>
-  <div class="lvs">
-   <div class="lvc" id="lv0" style="--k:var(--g)"><b>LOW · 0–34</b>Green LED, buzzer silent, fan off. Ventilation is healthy.</div>
-   <div class="lvc" id="lv1" style="--k:var(--y)"><b>MODERATE · 35–64</b>Yellow LED, beep every 12 s, fan starts scrubbing VOCs and odours.</div>
-   <div class="lvc" id="lv2" style="--k:var(--r)"><b>HIGH · 65–100</b>Red LED, beep every 2 s, fan continuous. Open windows now.</div>
-  </div>
-  <div class="sub" style="margin-top:10px">Score = air quality (60) + stagnation rate (20) + humidity penalty (15) + humidity spike (5). Carbon does not remove CO₂ or CO, so ventilate when risk is high.</div>
- </div>
-
- <div class="card wide">
-  <div class="lbl">Live trend</div><canvas id="ch" width="1000" height="190"></canvas>
-  <div class="leg"><span><b style="background:var(--c)"></b>Risk score</span><span><b style="background:#6aa8ff"></b>AQI</span><span><b style="background:#ffa94d"></b>Humidity</span></div>
- </div>
-
- <div class="card wide">
-  <div class="lbl">Data source</div>
-  <div class="tabs"><button class="a" data-p="demo">🎮 Demo</button><button data-p="mqtt">☁️ Wi-Fi (Cloud)</button><button data-p="usb">🔌 USB Serial</button></div>
-  <div class="pn a" id="p-demo">Simulated room. Press the button to “place the hood” over the sensor, like in your viva demo — watch risk climb in under a minute.<br><br><button class="btn p" id="hood">Place hood over sensor</button></div>
-  <div class="pn" id="p-mqtt">The ESP8266 publishes readings to a free public MQTT broker; this page listens over secure WebSockets, so it works from anywhere (Netlify included). Use the <b>same topic</b> in the firmware.
-   <input id="broker" placeholder="Broker (WebSocket URL)"><input id="topic" placeholder="Topic"><button class="btn p" id="cm">Connect</button></div>
-  <div class="pn" id="p-usb">Plug the NodeMCU into this computer and connect to read the JSON lines it prints over Serial (115200 baud). Works in Chrome / Edge on desktop &amp; Android.<br><br><button class="btn p" id="cu">Select USB port</button></div>
- </div>
-</div>
-<footer>Health, Hygiene &amp; Sanitation · AI + IoT · Risk = sensor fusion of AQI, humidity &amp; rate-of-change</footer>
-</div>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
 <script>
-const $=id=>document.getElementById(id), cl=(v,a,b)=>Math.min(b,Math.max(a,v));
-const hist=[]; let mode='demo', lastRx=Date.now(), client=null, hood=false;
-const sim={aq:45,t:24.5,h:52,prev:[]};
+const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const cfg={url:localStorage.getItem('sa2Url')||'wss://broker.hivemq.com:8884/mqtt',topic:localStorage.getItem('sa2Topic')||'smartairadvisor/ntoy4l/data'};
+$('url').value=cfg.url;$('topic').value=cfg.topic;$('tp').textContent=cfg.topic;
+if(!('serial' in navigator))$('usb').style.display='none',$('usbHint').style.display='none';
+let client=null,reader=null,port=null,dT=null,mode='',hist=[],lastMsg=0,hueT=262,spdT=1;
+const NAMES=['LOW','MODERATE','HIGH'],HUES=[262,318,352];
 
-function risk(d){
- let s=cl(d.aq/250*60,0,60)+cl(d.daq*4,0,20)+cl(d.dh*2.5,0,5);
- s+= d.h<35?cl((35-d.h)/35*15,0,15): d.h>70?cl((d.h-70)/30*15,0,15):0;
- return Math.round(cl(s,0,100));
+/* ---------- data ---------- */
+function update(r){
+ const g=ks=>{for(const k of ks)if(r[k]!=null&&r[k]!=='')return +r[k];return NaN};
+ const aq=g(['aq','gas','mq135']),t=g(['t','temp']),h=g(['h','hum']),daq=g(['daq']),dh=g(['dh']);let sc=g(['score','risk']);
+ if(isNaN(sc))return;sc=clamp(Math.round(sc),0,100);
+ const lv=sc>=65?2:sc>=35?1:0,warm=r.warm===true||r.warm==='true';
+ document.body.dataset.risk=NAMES[lv];hueT=HUES[lv];spdT=1+sc/35;
+ $('score').textContent=sc;$('big').textContent=sc;
+ $('state').textContent=warm?'WARMING UP':NAMES[lv]+' RISK';
+ if(!isNaN(aq))$('aq').textContent=Math.round(aq);if(!isNaN(t))$('t').textContent=t.toFixed(1);if(!isNaN(h))$('h').textContent=Math.round(h);
+ if(!isNaN(daq))$('stag').textContent=(daq>=0?'+':'')+daq.toFixed(1);
+ if(!isNaN(dh))$('dh').textContent=(dh>=0?'+':'')+dh.toFixed(1)+'% /min';
+ $('adv').textContent=warm?'Sensor is warming up. Readings stabilise in about 2 minutes.':['Ventilation is healthy. Nothing to do.','Air is getting stale. The carbon-filter fan is scrubbing it. Consider opening a window.','Open windows immediately. Stale air raises airborne pathogen risk.'][lv];
+ $('alert').classList.toggle('on',lv===2&&!warm);
+ [0,1,2].forEach(i=>{$('l'+i).classList.toggle('on',i===lv);$('v'+i).classList.toggle('cur',i===lv)});
+ let f=r.fan??r.relay;f=f==null?sc>=35&&!warm:(f===true||f==1||String(f).toUpperCase()==='ON');
+ $('fan').classList.toggle('on',f);$('fanT').textContent=f?'Fan RUNNING':'Fan OFF';$('fanP').textContent=f?'Pulling air through carbon pad':'Auto-starts at score 35+';
+ lastMsg=Date.now();hist.push(sc);if(hist.length>100)hist.shift();chart();
 }
-const LV=[{n:'LOW',c:'#2ee59d',k:'lg'},{n:'MODERATE',c:'#ffd23f',k:'ly'},{n:'HIGH',c:'#ff4d5e',k:'lr'}];
-const TIPS={
-0:[['✅','Air is fresh and well ventilated.'],['🪟','Keep current ventilation — no action needed.'],['💧','Humidity is in a healthy range.']],
-1:[['🪟','Open a window or door to create cross-ventilation.'],['👥','Consider reducing occupancy or taking a short break outside.'],['🌀','Switch on a fan or exhaust if available.']],
-2:[['🚨','Ventilate immediately — exhaled aerosols are building up.'],['😷','Wear masks if the room must stay occupied.'],['🚪','Move people to a fresh-air area for 10–15 minutes.']]};
-let lastLv=-1;
+function conn(txt,c){$('conn').textContent=txt;$('dot').className='dot '+(c||'')}
+function stopAll(){clearInterval(dT);if(client){client.end(true);client=null}
+ if(reader){reader.cancel().catch(()=>{});reader=null}if(port){const p=port;port=null;setTimeout(()=>p.close().catch(()=>{}),250)}}
+function startMqtt(){stopAll();mode='mqtt';conn('Connecting…');
+ try{client=mqtt.connect(cfg.url,{clientId:'air_'+Math.random().toString(16).slice(2,10),reconnectPeriod:4000,connectTimeout:8000})}catch(e){conn('Connection error');return}
+ client.on('connect',()=>{conn('Waiting for data…','on');client.subscribe(cfg.topic)});
+ client.on('reconnect',()=>conn('Reconnecting…'));client.on('offline',()=>conn('Offline'));client.on('error',()=>conn('Connection error'));
+ client.on('message',(tp,m)=>{try{update(JSON.parse(m.toString()));conn('Live · '+new Date().toLocaleTimeString(),'on')}catch(e){}})}
+async function startUsb(){try{const p=await navigator.serial.requestPort();stopAll();await p.open({baudRate:115200});port=p;mode='usb';conn('USB connected','on');
+ const dec=new TextDecoderStream();p.readable.pipeTo(dec.writable).catch(()=>{});reader=dec.readable.getReader();let buf='';
+ (async()=>{for(;;){const x=await reader.read().catch(()=>({done:true}));if(x.done)break;buf+=x.value;let i;
+  while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(l[0]==='{')try{update(JSON.parse(l))}catch(e){}}}})()}catch(e){conn('USB cancelled')}}
+function startDemo(){stopAll();mode='demo';conn('Demo mode','demo');let n=0;
+ dT=setInterval(()=>{n++;const p=n%20;let aq,h,rise=0;
+  if(p<5){aq=60+Math.random()*15;h=52}else if(p<13){aq=60+(p-4)*28+Math.random()*10;h=52+(p-4)*2.2;rise=20}else{aq=Math.max(60,230-(p-12)*24)+Math.random()*8;h=Math.max(52,68-(p-12)*2)}
+  update({aq,daq:rise?rise*1.2:-3,t:27.5+Math.random()*.6,h,dh:rise?1.5:0,score:clamp(Math.round(aq/250*60+rise),0,100)})},1500)}
+setInterval(()=>{if(mode==='mqtt'&&client&&client.connected&&lastMsg&&Date.now()-lastMsg>15000)conn('Connected · no data for 15s')},3000);
 
-const K=(o,ks)=>{for(const k of ks)if(o[k]!=null&&o[k]!=='')return Number(o[k])};
-let prevRx=null;
-function norm(r){
- const d={aq:K(r,['aq','gas','mq135','air']),t:K(r,['t','temp','temperature']),h:K(r,['h','hum','humidity']),
-  score:K(r,['score','risk','riskScore']),daq:K(r,['daq','dAQ']),dh:K(r,['dh','dH']),warm:r.warm,fan:r.fan??r.relay??r.purifier};
- if(d.daq==null||d.dh==null){const n=Date.now();
-  if(prevRx&&n-prevRx.ts>500){const m=(n-prevRx.ts)/60000;if(d.daq==null)d.daq=(d.aq-prevRx.aq)/m;if(d.dh==null)d.dh=(d.h-prevRx.h)/m}
-  prevRx={aq:d.aq,h:d.h,ts:n}}
- return d}
-function update(d){
- if(mode!=='demo')d=norm(d);
- lastRx=Date.now();
- if(isNaN(d.aq)||isNaN(d.h)||isNaN(d.t))return;
- d.daq=d.daq||0; d.dh=d.dh||0;
- const sc=d.score!=null?d.score:risk(d), lv=sc<35?0:sc<65?1:2, L=LV[lv];
- document.documentElement.style.setProperty('--c',L.c);
- $('fill').style.strokeDashoffset=314.16*(1-sc/100);
- $('score').textContent=d.warm?'…':sc;
- $('badge').textContent=d.warm?'WARMING UP':L.n;
- ['lg','ly','lr'].forEach(k=>$(k).classList.toggle('on',k===L.k));
- $('alert').classList.toggle('show',lv===2&&!d.warm);
- let fan=d.fan; fan=fan==null?sc>=35:(fan===true||fan===1||fan==='1'||String(fan).toUpperCase()==='ON');
- $('fanrow').classList.toggle('on',fan);$('fanT').textContent=fan?'Fan RUNNING':'Fan OFF';
- $('fanP').textContent=fan?'Pulling room air through the activated carbon pad.':'Standby. Starts automatically at a score of 35 or more.';
- [0,1,2].forEach(i=>$('lv'+i).classList.toggle('cur',i===lv));
- $('vaq').textContent=Math.round(d.aq);$('baq').style.width=cl(d.aq/5,0,100)+'%';$('baq').style.background=L.c;
- $('saq').textContent=d.aq<100?'Good':d.aq<200?'Fair — getting stale':'Poor — ventilate';
- $('vt').textContent=d.t.toFixed(1);$('bt').style.width=cl((d.t-10)/30*100,0,100)+'%';
- $('vh').textContent=Math.round(d.h);$('bh').style.width=d.h+'%';
- $('sh').textContent=d.h<35?'Too dry — aerosols linger':d.h>70?'Too damp — pathogens survive':'Ideal 40–60 %';
- $('vd').textContent=(d.daq>0?'+':'')+d.daq.toFixed(1);$('sd').textContent=d.daq>8?'Rising fast — crowding':d.daq>2?'Slowly building':'Stable';
- if(lv!==lastLv){$('tips').innerHTML=TIPS[lv].map(t=>`<div class="tip"><span>${t[0]}</span><span>${t[1]}</span></div>`).join('');lastLv=lv}
- hist.push({s:sc,a:d.aq,h:d.h});if(hist.length>150)hist.shift();draw();
-}
+/* ---------- dialog ---------- */
+$('setBtn').onclick=()=>$('dlg').showModal();$('cancel').onclick=()=>$('dlg').close();
+$('save').onclick=()=>{cfg.url=$('url').value.trim();cfg.topic=$('topic').value.trim();localStorage.setItem('sa2Url',cfg.url);localStorage.setItem('sa2Topic',cfg.topic);$('tp').textContent=cfg.topic;$('dlg').close();startMqtt()};
+$('usb').onclick=()=>{$('dlg').close();startUsb()};$('demo').onclick=()=>{$('dlg').close();startDemo()};
 
-function draw(){
- const c=$('ch'),x=c.getContext('2d'),W=c.width,H=c.height;x.clearRect(0,0,W,H);
- x.strokeStyle='#ffffff14';x.lineWidth=1;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(0,i*H/4);x.lineTo(W,i*H/4);x.stroke()}
- const line=(f,col,max)=>{if(hist.length<2)return;x.beginPath();hist.forEach((p,i)=>{const X=i/149*W,Y=H-cl(f(p)/max,0,1)*(H-8)-4;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.strokeStyle=col;x.lineWidth=2.5;x.stroke()};
- line(p=>p.a,'#6aa8ff',500);line(p=>p.h,'#ffa94d',100);
- line(p=>p.s,getComputedStyle(document.documentElement).getPropertyValue('--c'),100);
-}
+/* ---------- trend chart ---------- */
+function chart(){const c=$('ch'),r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.scale(r,r);
+ const Y=v=>h-18-v/100*(h-30),P=30;x.font='12px Inter,sans-serif';
+ [[0,35,'#34d39914'],[35,65,'#fbbf2416'],[65,100,'#f8717116']].forEach(b=>{x.fillStyle=b[2];x.fillRect(P,Y(b[1]),w-P,Y(b[0])-Y(b[1]))});
+ x.fillStyle='#9a93b9';x.strokeStyle='#ffffff14';[0,35,65,100].forEach(v=>{x.fillText(v,2,Y(v)+4);x.beginPath();x.moveTo(P,Y(v));x.lineTo(w,Y(v));x.stroke()});
+ if(hist.length<2)return;const X=i=>P+i/(hist.length-1)*(w-P-6),col=`hsl(${hueCur},85%,68%)`;
+ x.beginPath();hist.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.strokeStyle=col;x.lineWidth=3;x.lineJoin='round';x.stroke();
+ x.lineTo(X(hist.length-1),Y(0));x.lineTo(X(0),Y(0));x.globalAlpha=.14;x.fillStyle=col;x.fill();x.globalAlpha=1}
+addEventListener('resize',chart);
 
-/* ---- Demo simulator ---- */
-$('hood').onclick=()=>{hood=!hood;$('hood').textContent=hood?'Remove hood (ventilate)':'Place hood over sensor'};
-setInterval(()=>{
- if(mode!=='demo')return;
- const ta=hood?420:45, th=hood?82:52;
- sim.aq+=(ta-sim.aq)*.06+(Math.random()-.5)*4;sim.h+=(th-sim.h)*.05+(Math.random()-.5)*.6;sim.t+=((hood?27:24.5)-sim.t)*.03;
- sim.prev.push(sim.aq);const old=sim.prev.length>30?sim.prev.shift():sim.prev[0];
- update({aq:Math.max(0,sim.aq),t:sim.t,h:sim.h,daq:sim.aq-old,dh:hood?1.8:-.2});
-},1000);
+/* ---------- rotating fuzzy purple ball ---------- */
+let hueCur=262,ang=0,spd=1;
+(function(){
+ const cv=$('ball'),cx=cv.getContext('2d'),N=1300,S=[],golden=Math.PI*(3-Math.sqrt(5));
+ for(let i=0;i<N;i++){const y=1-2*i/(N-1),rr=Math.sqrt(1-y*y),th=i*golden;
+  S.push({x:Math.cos(th)*rr,y,z:Math.sin(th)*rr,l:.03+Math.random()*.15,o:Math.random()*50-25,w:.8+Math.random()*1.4,b:Math.random()})}
+ let W=0;const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ function size(){const r=devicePixelRatio||1;W=cv.clientWidth;cv.width=cv.height=W*r;cx.setTransform(r,0,0,r,0,0)}
+ size();addEventListener('resize',size);
+ function strands(front,ca,sa,tc,ts,R,c){
+  for(const s of S){const x1=s.x*ca+s.z*sa,z1=-s.x*sa+s.z*ca,y2=s.y*tc-z1*ts,z2=s.y*ts+z1*tc;
+   if((z2>=0)!==front)continue;const k=1+s.l,al=.22+.78*(z2+1)/2,hh=hueCur+s.o;
+   cx.strokeStyle=`hsla(${hh},${70+s.b*25}%,${38+s.b*36}%,${al})`;cx.lineWidth=s.w;
+   cx.beginPath();cx.moveTo(c+x1*R,c+y2*R);cx.lineTo(c+x1*R*k,c+y2*R*k);cx.stroke()}}
+ function frame(){
+  hueCur+=(hueT-hueCur)*.03;spd+=(spdT-spd)*.05;ang+=(reduce?.0008:.0045)*spd;
+  const R=W*.33,c=W/2,ca=Math.cos(ang),sa=Math.sin(ang),tc=Math.cos(.38),ts=Math.sin(.38);
+  cx.clearRect(0,0,W,W);cx.lineCap='round';
+  strands(false,ca,sa,tc,ts,R,c);
+  const g=cx.createRadialGradient(c-R*.3,c-R*.35,R*.1,c,c,R*1.02);g.addColorStop(0,`hsl(${hueCur},70%,22%)`);g.addColorStop(1,`hsl(${hueCur+10},80%,5%)`);
+  cx.fillStyle=g;cx.beginPath();cx.arc(c,c,R*1.0,0,7);cx.fill();
+  strands(true,ca,sa,tc,ts,R,c);
+  requestAnimationFrame(frame)}
+ frame()})();
 
-/* ---- Tabs ---- */
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
- document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('a',x===b));
- document.querySelectorAll('.pn').forEach(p=>p.classList.toggle('a',p.id==='p-'+b.dataset.p));
- if(b.dataset.p==='demo'){mode='demo';setSt('Demo mode',false)}
-});
-function setSt(t,on){$('st').textContent=t;$('dot').classList.toggle('on',on)}
-
-/* ---- Cloud (MQTT over WSS) ---- */
-$('broker').value=localStorage.getItem('saaBroker')||'wss://broker.hivemq.com:8884/mqtt';
-$('topic').value=localStorage.getItem('saaTopic')||'smartairadvisor/'+Math.random().toString(36).slice(2,8)+'/data';
-$('cm').onclick=()=>{
- const tp=$('topic').value.trim();localStorage.setItem('saaTopic',tp);localStorage.setItem('saaBroker',$('broker').value.trim());prevRx=null;
- if(client)client.end(true);mode='mqtt';hist.length=0;setSt('Connecting…',false);
- client=mqtt.connect($('broker').value.trim());
- client.on('connect',()=>{client.subscribe(tp);setSt('Connected · waiting for prototype',true)});
- client.on('error',()=>setSt('Connection error',false));
- client.on('message',(_,m)=>{try{update(JSON.parse(m.toString()));setSt('Live · prototype online',true)}catch(e){}});
-};
-
-/* ---- USB (Web Serial) ---- */
-$('cu').onclick=async()=>{
- if(!('serial' in navigator)){alert('Web Serial needs Chrome or Edge.');return}
- try{
-  const port=await navigator.serial.requestPort();await port.open({baudRate:115200});
-  mode='usb';hist.length=0;setSt('Live · USB connected',true);
-  const rd=port.readable.pipeThrough(new TextDecoderStream()).getReader();let buf='';
-  for(;;){const {value,done}=await rd.read();if(done)break;buf+=value;let i;
-   while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);
-    if(l[0]==='{')try{update(JSON.parse(l))}catch(e){}}}
- }catch(e){setSt('USB disconnected',false)}
-};
-
-setInterval(()=>{if(mode!=='demo'&&Date.now()-lastRx>20000&&$('dot').classList.contains('on'))setSt('No data — check prototype',false)},5000);
-draw();
+/* ---------- splash + start ---------- */
+(function(){const e=$('splash');let done=false;
+ const exit=()=>{if(done)return;done=true;e.classList.add('hide');setTimeout(()=>e.remove(),900)};let sf=setTimeout(exit,5000);
+ try{const a=lottie.loadAnimation({container:$('lot'),renderer:'svg',loop:false,autoplay:true,path:'splash-animation.json'});
+  a.addEventListener('DOMLoaded',()=>{clearTimeout(sf);sf=setTimeout(exit,5000)});a.addEventListener('complete',()=>setTimeout(exit,250));a.addEventListener('data_failed',()=>setTimeout(exit,2400))}catch(err){setTimeout(exit,2400)}})();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+chart();startMqtt();
 </script>
 </body>
 </html>
